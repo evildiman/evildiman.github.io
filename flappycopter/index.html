@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b1c">
+  <meta name="description" content="Винтолёт — браузерная аркада про маленький квадрокоптер, который лавирует между башнями мегаполиса.">
+  <title>Винтолёт — квадрокоптер в большом городе</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c1730'/%3E%3Cpath d='M10 30h44M18 22l28 16M46 22 18 38' stroke='%2369f0ff' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='20' r='7' fill='%23ffb548'/%3E%3Ccircle cx='46' cy='20' r='7' fill='%23ffb548'/%3E%3Ccircle cx='18' cy='40' r='7' fill='%23ff7a3d'/%3E%3Ccircle cx='46' cy='40' r='7' fill='%23ff7a3d'/%3E%3Crect x='24' y='24' width='16' height='16' rx='6' fill='%23f8fafc'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell" id="shell" data-state="ready" data-sound="on">
+    <canvas id="game" width="480" height="720" role="img" aria-label="Игровое поле: квадрокоптер летит между башнями города"></canvas>
+
+    <!-- Верхняя панель -->
+    <header class="hud" id="hud">
+      <div class="hud__best" id="bestChip" title="Лучший результат">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.6 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8L12 2.6Z"/></svg>
+        <span id="hudBest">0</span>
+      </div>
+      <div class="hud__score" id="hudScore" aria-live="polite">0</div>
+      <div class="hud__actions">
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Выключить звук" title="Звук (M)">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6.5 8.8H3.5v6.4h3L11 19V5Z"/>
+            <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8"/>
+            <path d="M18.3 5.6a9.2 9.2 0 0 1 0 12.8"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6.5 8.8H3.5v6.4h3L11 19V5Z"/>
+            <path d="m15.5 9.2 5 5.6M20.5 9.2l-5 5.6"/>
+          </svg>
+        </button>
+        <button class="icon-btn icon-btn--pause" id="pauseBtn" type="button" aria-label="Пауза" title="Пауза (P)">
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Стартовый экран -->
+    <section class="overlay overlay--ready is-visible" id="readyOverlay" aria-label="Начало игры">
+      <div class="hero">
+        <span class="eyebrow"><i class="eyebrow__dot"></i>аркада про квадрокоптер</span>
+        <h1 class="logo" aria-label="Винтолёт"><span>ВИНТО</span><span class="logo__accent">ЛЁТ</span></h1>
+        <p class="tagline">Маленький дрон. Большой город.</p>
+      </div>
+
+      <div class="start-card">
+        <div class="start-card__meta">
+          <span class="meta-label">Личный рекорд</span>
+          <span class="meta-value"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.6 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8L12 2.6Z"/></svg><b id="readyBest">0</b></span>
+        </div>
+        <button class="btn btn--primary" id="playBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z"/></svg>
+          ВЗЛЕТЕТЬ
+        </button>
+        <p class="hint">Удерживай <kbd>Пробел</kbd>, <kbd>клик</kbd> или <kbd>палец</kbd> — дрон набирает высоту. Отпустишь — плавно снижается.</p>
+      </div>
+    </section>
+
+    <!-- Пауза -->
+    <section class="overlay overlay--pause" id="pauseOverlay" aria-label="Пауза" aria-hidden="true">
+      <div class="overlay__center">
+        <div class="pause-card">
+          <div class="pause-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>
+          </div>
+          <p class="kicker">Передышка</p>
+          <h2 class="panel-title">ПАУЗА</h2>
+          <p class="panel-text">Винты остывают, город ждёт.</p>
+          <button class="btn btn--primary" id="resumeBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z"/></svg>
+            ПРОДОЛЖИТЬ
+          </button>
+          <button class="btn btn--ghost" id="restartBtn" type="button">Начать заново</button>
+          <p class="hint hint--center"><kbd>P</kbd> или <kbd>Esc</kbd> — продолжить полёт</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Конец игры -->
+    <section class="overlay overlay--gameover" id="gameoverOverlay" aria-label="Результат полёта" aria-hidden="true">
+      <div class="overlay__center">
+        <div class="result-card">
+          <div class="record-badge" id="recordBadge" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.6 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8L12 2.6Z"/></svg>
+            Новый рекорд!
+          </div>
+          <p class="kicker">Полёт окончен</p>
+          <div class="result-score" id="finalScore">0</div>
+          <p class="panel-text" id="resultMessage">Первые башни — самые коварные.</p>
+
+          <div class="result-stats">
+            <div class="stat">
+              <span class="stat__label">Рекорд</span>
+              <strong class="stat__value" id="finalBest">0</strong>
+            </div>
+            <div class="stat stat--medal">
+              <span class="medal-token" id="medalToken" data-medal="none" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.6 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8L12 2.6Z"/></svg>
+              </span>
+              <span class="stat__text">
+                <span class="stat__label">Награда</span>
+                <strong class="stat__value stat__value--medal" id="medalName">Без медали</strong>
+              </span>
+            </div>
+          </div>
+
+          <button class="btn btn--primary" id="retryBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6"/><path d="M20 4.5V11h-6.5"/></svg>
+            ЕЩЁ РАЗ
+          </button>
+          <p class="hint hint--center"><kbd>Пробел</kbd> или <kbd>Enter</kbd> — повторить полёт</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

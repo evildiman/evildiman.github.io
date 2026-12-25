@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2eee5">
+  <meta name="description" content="Интерактивная карта России: выберите два региональных центра и узнайте примерное время в пути самолётом, поездом и автобусом.">
+  <title>Широта — сколько ехать по России</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='13' fill='%2313293D'/%3E%3Cpath d='M11 30c5-1 7-5 9-9s4-8 13-8' stroke='%23F4F0E7' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-dasharray='1 5'/%3E%3Ccircle cx='11' cy='30' r='4' fill='%23E4572E' stroke='%2313293D' stroke-width='2'/%3E%3Ccircle cx='33' cy='13' r='4' fill='%23F4F0E7'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="vendor/markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Иконки -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-plane" viewBox="0 0 24 24">
+        <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2Z"/>
+      </symbol>
+      <symbol id="i-train" viewBox="0 0 24 24">
+        <rect x="5" y="2.8" width="14" height="15.2" rx="3.2"/>
+        <path d="M5 10.8h14M9 21l1.8-3M15 21l-1.8-3M8.2 18h7.6M9 6.8h6"/>
+        <path d="M9 14.2h.01M15 14.2h.01"/>
+      </symbol>
+      <symbol id="i-bus" viewBox="0 0 24 24">
+        <rect x="3.5" y="4" width="17" height="14" rx="3.4"/>
+        <path d="M3.5 11.2h17M7.8 18v2.2M16.2 18v2.2M7.2 14.8h.01M16.8 14.8h.01M7.5 7.4h9"/>
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M4.5 12h15M13.5 6l6 6-6 6"/>
+      </symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24">
+        <path d="M7 4 3 8l4 4M3 8h14a4 4 0 0 1 4 4M17 20l4-4-4-4M21 16H7a4 4 0 0 1-4-4"/>
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18"/>
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6"/>
+      </symbol>
+      <symbol id="i-cursor" viewBox="0 0 24 24">
+        <path d="M5 3.5 19 10l-6.2 2.1L10.5 18 5 3.5Z"/>
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M3 12h18M12 3c2.7 2.7 2.7 15.3 0 18M12 3c-2.7 2.7-2.7 15.3 0 18"/>
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7.2v5l3.2 2"/>
+      </symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24">
+        <path d="M13 2.5 4.8 13.4h6.4L10.5 21.5l8.7-11.2h-6.6L13 2.5Z"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <!-- Левая панель -->
+    <aside class="panel" aria-label="Планировщик маршрута">
+      <header class="brand">
+        <div class="brand__top">
+          <a class="logo" href="./" aria-label="Широта — на главную">
+            <svg class="logo__mark" viewBox="0 0 44 44" aria-hidden="true">
+              <rect width="44" height="44" rx="14" fill="#13293D"/>
+              <path d="M11 30c5-1 7-5 9-9s4-8 13-8" stroke="#F4F0E7" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-dasharray="1 5"/>
+              <circle cx="11" cy="30" r="4" fill="#E4572E" stroke="#13293D" stroke-width="2"/>
+              <circle cx="33" cy="13" r="4" fill="#F4F0E7"/>
+            </svg>
+            <span class="logo__word">Широта</span>
+          </a>
+          <span class="brand__badge" title="Региональные центры России">
+            <span class="brand__badge-dot" aria-hidden="true"></span>
+            Россия · 84 города
+          </span>
+        </div>
+        <h1 class="brand__title">Сколько ехать <span>по&nbsp;России?</span></h1>
+        <p class="brand__lead">Выберите два региональных центра — покажем примерное время в пути самолётом, поездом и автобусом.</p>
+      </header>
+
+      <form class="planner" id="planner-form" novalidate autocomplete="off">
+        <div class="field" id="from-field">
+          <label class="field__label" for="from-input">Откуда</label>
+          <div class="field__control">
+            <span class="field__dot field__dot--from" aria-hidden="true">А</span>
+            <input class="field__input" id="from-input" name="from" type="text" role="combobox"
+                   aria-expanded="false" aria-autocomplete="list" aria-controls="from-list" aria-haspopup="listbox"
+                   placeholder="Например, Москва" autocapitalize="off" spellcheck="false" maxlength="60">
+            <button class="field__clear" id="from-clear" type="button" aria-label="Очистить поле «Откуда»" tabindex="-1">
+              <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+            <svg class="icon field__chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </div>
+          <ul class="options" id="from-list" role="listbox" aria-label="Города отправления" hidden></ul>
+        </div>
+
+        <div class="field" id="to-field">
+          <div class="field__label-row">
+            <label class="field__label" for="to-input">Куда</label>
+          </div>
+          <div class="field__control">
+            <span class="field__dot field__dot--to" aria-hidden="true">Б</span>
+            <input class="field__input" id="to-input" name="to" type="text" role="combobox"
+                   aria-expanded="false" aria-autocomplete="list" aria-controls="to-list" aria-haspopup="listbox"
+                   placeholder="Например, Владивосток" autocapitalize="off" spellcheck="false" maxlength="60">
+            <button class="field__clear" id="to-clear" type="button" aria-label="Очистить поле «Куда»" tabindex="-1">
+              <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+            <svg class="icon field__chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </div>
+          <ul class="options" id="to-list" role="listbox" aria-label="Города назначения" hidden></ul>
+        </div>
+
+        <button class="swap-btn" id="swap-btn" type="button" aria-label="Поменять города местами" title="Поменять города местами">
+          <svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg>
+        </button>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+
+        <button class="submit-btn" id="calculate-btn" type="submit">
+          <span class="submit-btn__text">
+            <span class="submit-btn__title">Рассчитать маршрут</span>
+            <span class="submit-btn__sub" id="submit-sub">Москва → Владивосток</span>
+          </span>
+          <span class="submit-btn__icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-arrow"></use></svg>
+          </span>
+        </button>
+      </form>
+
+      <section class="results" id="results" aria-live="polite" aria-atomic="false" aria-label="Результат расчёта">
+        <!-- Сюда рендерится результат -->
+      </section>
+
+      <section class="popular" aria-labelledby="popular-title">
+        <div class="section-head">
+          <h2 class="section-title" id="popular-title">Популярные направления</h2>
+          <span class="section-note">нажмите, чтобы посчитать</span>
+        </div>
+        <div class="chips" id="popular-chips">
+          <button class="chip" type="button" data-from="moscow" data-to="kazan">Москва <span aria-hidden="true">→</span> Казань</button>
+          <button class="chip" type="button" data-from="saint-petersburg" data-to="krasnodar">Петербург <span aria-hidden="true">→</span> Краснодар</button>
+          <button class="chip" type="button" data-from="novosibirsk" data-to="irkutsk">Новосибирск <span aria-hidden="true">→</span> Иркутск</button>
+          <button class="chip" type="button" data-from="kazan" data-to="yekaterinburg">Казань <span aria-hidden="true">→</span> Екатеринбург</button>
+          <button class="chip" type="button" data-from="murmansk" data-to="vladivostok">Мурманск <span aria-hidden="true">→</span> Владивосток</button>
+        </div>
+      </section>
+
+      <details class="method">
+        <summary class="method__summary">
+          <span class="method__summary-icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-clock"></use></svg>
+          </span>
+          <span>Как мы считаем время</span>
+          <svg class="icon method__chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+        </summary>
+        <div class="method__body">
+          <p>Цифры — ориентир «от двери до двери». Мы не используем расписание, а оцениваем время по расстоянию и средней скорости:</p>
+          <ul>
+            <li><b>Самолёт</b> — расстояние по прямой, около 760 км/ч, плюс 2 часа на аэропорты. Если прямых рейсов, скорее всего, нет, добавляем 3 часа на пересадку.</li>
+            <li><b>Поезд</b> — по схеме основных железнодорожных линий, в среднем 60–90 км/ч. Для городов без вокзала — поезд до ближайшей станции и автобус или паром.</li>
+            <li><b>Автобус</b> — по автомобильным дорогам (данные OSRM / OpenStreetMap): время в пути на автомобиле плюс запас на остановки и ночёвки.</li>
+          </ul>
+          <p>Пробки, погода, сезонность, ожидание и конкретные пересадки не учитываются. Линия на карте — условная дуга между городами, а не трек дороги. Подложка карты — OpenStreetMap. Перед поездкой сверяйтесь с расписанием перевозчика.</p>
+        </div>
+      </details>
+
+      <footer class="panel-footer">
+        <span>Широта</span>
+        <span aria-hidden="true">·</span>
+        <span>интерактивный путеводитель по России</span>
+      </footer>
+    </aside>
+
+    <!-- Карта -->
+    <main class="map-stage" aria-label="Интерактивная карта России">
+      <div id="map" role="application" aria-label="Карта России с региональными центрами. Выбирайте города кликом по точкам или через меню слева."></div>
+
+      <div class="map-top">
+        <div class="map-hint" id="map-hint">
+          <span class="map-hint__icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-cursor"></use></svg>
+          </span>
+          <span class="map-hint__text" id="map-hint-text">Кликните по городу на карте</span>
+        </div>
+        <button class="map-chip" id="fit-russia-btn" type="button" title="Показать всю Россию">
+          <svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg>
+          <span>Вся Россия</span>
+        </button>
+      </div>
+
+      <div class="map-legend" aria-hidden="true">
+        <div class="map-legend__row">
+          <span class="legend-pin legend-pin--from">А</span>
+          <span>откуда</span>
+          <span class="legend-pin legend-pin--to">Б</span>
+          <span>куда</span>
+        </div>
+        <div class="map-legend__row">
+          <span class="legend-line"></span>
+          <span>условный маршрут</span>
+        </div>
+        <div class="map-legend__row">
+          <span class="legend-dot"></span>
+          <span>региональный центр</span>
+        </div>
+      </div>
+
+      <div class="tile-warning" id="tile-warning" role="status" hidden>
+        Карта-подложка не загрузилась. Проверьте соединение с интернетом.
+      </div>
+    </main>
+  </div>
+
+  <noscript>
+    <div class="noscript">Для работы интерактивной карты включите JavaScript в браузере.</div>
+  </noscript>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/markercluster/leaflet.markercluster.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
